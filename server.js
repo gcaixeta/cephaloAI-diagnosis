@@ -6,14 +6,14 @@ import { GoogleGenAI } from "@google/genai";
 dotenv.config();
 const ai = new GoogleGenAI({});
 
-const gerarPrompt = (angulos) => {
+const buildPrompt = (angles) => {
   return `
-  Gere um pré-diagnóstico cefalométrico com base nestes ângulos: ${JSON.stringify(angulos)}
+  Generate a cephalometric pre-diagnosis based on these angles: ${JSON.stringify(angles)}
 
-  Responda **somente em JSON** com o seguinte formato:
+  Respond **only in JSON** with the following format:
   {
-    "diagnostico": "Resumo do pré-diagnóstico",
-    "recomendacoes": ["Sugestao 1", "Sugestao 2", "Sugestao 3", "Sugestao 4"]
+    "diagnosis": "Pre-diagnosis summary",
+    "recommendations": ["Suggestion 1", "Suggestion 2", "Suggestion 3", "Suggestion 4"]
   }
   `;
 };
@@ -22,49 +22,49 @@ const app = express();
 app.use(express.json());
 app.use(cors());
 
-app.post("/diagnostico", async (req, res) => {
+app.post("/diagnosis", async (req, res) => {
   try {
-    const angulos = req.body;
-    console.log("Ângulos recebidos:", JSON.stringify(angulos, null, 2));
+    const angles = req.body;
+    console.log("Angles received:", JSON.stringify(angles, null, 2));
 
     const result = await ai.models.generateContent({
       model: "gemini-2.5-flash",
-      contents: gerarPrompt(angulos),
+      contents: buildPrompt(angles),
     });
 
 
 
-    // Extrai texto da resposta do modelo
+    // Extract text from the model response
     const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
 
     if (!text) {
-      throw new Error("A IA não retornou texto na resposta.");
+      throw new Error("The AI returned no text in the response.");
     }
 
     const cleanText = text.replace(/```json|```/g, "").trim();
 
-    console.log("Resposta bruta da IA:", text);
+    console.log("Raw AI response:", text);
 
-    // Faz parse do JSON retornado pela IA
+    // Parse the JSON returned by the AI
     let parsed;
     try {
       parsed = JSON.parse(cleanText);
     } catch (err) {
-      console.error("Erro no parse.");
+      console.error("Parse error.");
     }
 
     return res.json({
-      diagnostico: parsed.diagnostico,
-      recomendacoes: parsed.recomendacoes,
+      diagnosis: parsed.diagnosis,
+      recommendations: parsed.recommendations,
     });
 
   } catch (err) {
-    console.error("Erro ao gerar diagnóstico:", err);
-    res.status(500).json({ error: "Erro ao gerar diagnóstico" });
+    console.error("Error generating diagnosis:", err);
+    res.status(500).json({ error: "Error generating diagnosis" });
   }
 });
 
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => {
-  console.log(`Servidor rodando na porta ${PORT}`);
+  console.log(`Server running on port ${PORT}`);
 });
